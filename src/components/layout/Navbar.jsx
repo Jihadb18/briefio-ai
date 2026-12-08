@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Search,
   Bell,
@@ -54,6 +54,14 @@ const pageInfo = {
     breadcrumb: "Workspace / Notifications",
     title: "Notifications",
   },
+  "/templates": {
+    breadcrumb: "Workspace / AI Templates",
+    title: "AI Templates",
+  },
+  "/onboarding": {
+    breadcrumb: "Getting Started",
+    title: "Welcome to Briefio",
+  },
 };
 
 const recentNotifications = [
@@ -89,21 +97,53 @@ const recentNotifications = [
 export default function Navbar() {
   const location = useLocation();
 
-  const currentPage = pageInfo[location.pathname] || {
-    breadcrumb: "Workspace / Documents",
-    title: "Document Details",
-  };
-
   const [showProfile, setShowProfile] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [search, setSearch] = useState("");
+
+  const navbarRef = useRef(null);
+
+  const currentPage = pageInfo[location.pathname] || {
+    breadcrumb: "Workspace / Documents",
+    title: location.pathname.startsWith("/documents/")
+      ? "Document Details"
+      : "Workspace",
+  };
 
   const unreadCount = recentNotifications.filter(
     (notification) => notification.unread
   ).length;
 
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (
+        navbarRef.current &&
+        !navbarRef.current.contains(event.target)
+      ) {
+        setShowProfile(false);
+        setShowNotifications(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
+  // Close dropdowns when navigating to another page
+  useEffect(() => {
+    setShowProfile(false);
+    setShowNotifications(false);
+  }, [location.pathname]);
+
   return (
-    <header className="sticky top-0 z-30 flex min-h-20 w-full items-center justify-between gap-3 border-b border-[#DDE7E5] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8">
+    <header
+      ref={navbarRef}
+      className="sticky top-0 z-30 flex min-h-20 w-full items-center justify-between gap-3 border-b border-[#DDE7E5] bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6 lg:px-8"
+    >
       {/* Page Information */}
       <div className="ml-12 min-w-0 flex-1 md:ml-0">
         <p className="truncate text-[11px] font-medium text-[#94A3A0] sm:text-xs">
@@ -135,7 +175,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => {
-              setShowNotifications(!showNotifications);
+              setShowNotifications((prev) => !prev);
               setShowProfile(false);
             }}
             className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#DDE7E5] text-[#647875] transition hover:bg-[#F3F8F6] hover:text-[#0D9488]"
@@ -152,7 +192,7 @@ export default function Navbar() {
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 top-12 z-50 w-[calc(100vw-2rem)] max-w-80 overflow-hidden rounded-2xl border border-[#DDE7E5] bg-white shadow-xl sm:w-80">
+            <div className="fixed left-4 right-4 top-20 z-50 mx-auto max-h-[75vh] max-w-80 overflow-y-auto rounded-2xl border border-[#DDE7E5] bg-white shadow-xl sm:absolute sm:left-auto sm:right-0 sm:top-12 sm:mx-0 sm:w-80">
               <div className="flex items-center justify-between border-b border-[#E8EFEC] px-4 py-4">
                 <div>
                   <h3 className="text-sm font-bold text-[#172B2A]">
@@ -234,7 +274,7 @@ export default function Navbar() {
           <button
             type="button"
             onClick={() => {
-              setShowProfile(!showProfile);
+              setShowProfile((prev) => !prev);
               setShowNotifications(false);
             }}
             className="flex items-center gap-1 rounded-xl p-1 transition hover:bg-[#F3F8F6] sm:gap-2 sm:p-1.5"
